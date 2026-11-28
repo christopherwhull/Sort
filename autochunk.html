@@ -1,0 +1,155 @@
+<title>GPU Autochunked Sort</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  :root {
+    --bg:   #ffffff;
+    --fg:   #1a1a1a;
+    --sub:  #666;
+    --rule: #d0d0d0;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:  #111;
+      --fg:  #e8e8e8;
+      --sub: #888;
+      --rule: #333;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:  #111;
+    --fg:  #e8e8e8;
+    --sub: #888;
+    --rule: #333;
+    color-scheme: dark;
+  }
+
+  body {
+    font: 15px/1.6 'Inter', system-ui, sans-serif;
+    max-width: 760px;
+    margin: 0 auto;
+    padding-block: 2rem;
+    padding-left:  max(1.5rem, env(safe-area-inset-left,  0px));
+    padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+    background: var(--bg);
+    color: var(--fg);
+  }
+  h1    { font-size: 1.25rem; margin: 0 0 .4rem; letter-spacing: -.01em; }
+  p     { margin: .4rem 0 1.4rem; font-size: .95rem; color: var(--sub); line-height: 1.65; max-width: 60ch; }
+  strong { color: var(--fg); }
+  figure { margin: 0; }
+  figcaption { font-size: .8rem; color: var(--sub); margin-top: .6rem; max-width: 60ch; }
+  svg   { max-width: 100%; height: auto; display: block; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+
+<h1>GPU Autochunked Sort</h1>
+<p>CUB's radix sort needs a scratch buffer the same size as its input (a double buffer). For 6 GiB of keys that is 12 GiB — more than a 10 GiB card has free. The sort finds the smallest K where <strong>keys + one chunk of scratch fits</strong>, radix-sorts K chunks in turn, then merges them back right-to-left.</p>
+
+<figure>
+<svg viewBox="0 0 640 468" role="img"
+  aria-label="Two-part diagram: memory layout showing K=4 chunks plus a one-chunk scratch buffer totalling 7.5 GiB within 9.1 GiB free; then three right-to-left merge steps reducing four sorted chunks to a single sorted array">
+
+<defs>
+  <!-- Downward arrowhead in currentColor -->
+  <marker id="arr" viewBox="0 0 8 8" refX="4" refY="7"
+          markerWidth="5" markerHeight="5" orient="auto">
+    <polygon points="0,0 8,0 4,8" fill="currentColor" opacity=".5"/>
+  </marker>
+</defs>
+
+<!-- ══════════ SECTION A: Memory layout ══════════ -->
+
+<!-- "6 GiB" span above the chunks -->
+<line x1="60" y1="20" x2="460" y2="20" stroke="currentColor" stroke-width="1" stroke-opacity=".25"/>
+<line x1="60"  y1="16" x2="60"  y2="24" stroke="currentColor" stroke-width="1" stroke-opacity=".25"/>
+<line x1="460" y1="16" x2="460" y2="24" stroke="currentColor" stroke-width="1" stroke-opacity=".25"/>
+<text x="260" y="17" text-anchor="middle" font-size="10" fill="currentColor" opacity=".55">6 GiB — N = 1.5G keys</text>
+
+<!-- 4 unsorted chunks -->
+<rect x="60"  y="27" width="99"  height="34" rx="3" fill="#5b8dd9"/>
+<rect x="160" y="27" width="99"  height="34" rx="3" fill="#5b8dd9"/>
+<rect x="260" y="27" width="99"  height="34" rx="3" fill="#5b8dd9"/>
+<rect x="360" y="27" width="100" height="34" rx="3" fill="#5b8dd9"/>
+<text x="110" y="49" text-anchor="middle" font-size="11" fill="white">chunk 0</text>
+<text x="210" y="49" text-anchor="middle" font-size="11" fill="white">chunk 1</text>
+<text x="310" y="49" text-anchor="middle" font-size="11" fill="white">chunk 2</text>
+<text x="410" y="49" text-anchor="middle" font-size="11" fill="white">chunk 3</text>
+
+<!-- Scratch buffer -->
+<rect x="60" y="71" width="100" height="34" rx="3" fill="#e8a040"/>
+<text x="110" y="93" text-anchor="middle" font-size="11" fill="white">scratch</text>
+
+<!-- N/K dimension bracket -->
+<line x1="63"  y1="116" x2="157" y2="116" stroke="currentColor" stroke-width="1" stroke-opacity=".3"/>
+<line x1="63"  y1="112" x2="63"  y2="120" stroke="currentColor" stroke-width="1" stroke-opacity=".3"/>
+<line x1="157" y1="112" x2="157" y2="120" stroke="currentColor" stroke-width="1" stroke-opacity=".3"/>
+<text x="110" y="131" text-anchor="middle" font-size="10" fill="currentColor" opacity=".55">1.5 GiB (N / K)</text>
+
+<!-- Memory sum (right side) -->
+<text x="494" y="49"  font-size="12" fill="currentColor">keys:         6.0 GiB</text>
+<text x="494" y="93"  font-size="12" fill="#e8a040">+ scratch:    1.5 GiB</text>
+<line x1="494" y1="101" x2="630" y2="101" stroke="currentColor" stroke-width="1" stroke-opacity=".25"/>
+<text x="494" y="115" font-size="12" font-weight="600" fill="currentColor">= 7.5 GiB</text>
+<text x="494" y="131" font-size="11" fill="currentColor" opacity=".6">9.1 GiB free  →  K = 4 ✓</text>
+
+<!-- ══════════ SECTION B: Right-to-left merge ══════════ -->
+
+<line x1="20" y1="148" x2="620" y2="148" stroke="currentColor" stroke-width="1" stroke-opacity=".12"/>
+<text x="310" y="161" text-anchor="middle" font-size="10" letter-spacing="1.2"
+      fill="currentColor" opacity=".45">RIGHT-TO-LEFT MERGE</text>
+
+<!-- ── State 0: 4 sorted chunks, chunk 2 about to be copied ── -->
+<rect x="60"  y="169" width="99"  height="34" rx="3" fill="#5b8dd9"/>
+<rect x="160" y="169" width="99"  height="34" rx="3" fill="#5b8dd9"/>
+<rect x="260" y="169" width="99"  height="34" rx="3" fill="#5b8dd9"
+      stroke="#e8a040" stroke-width="2.5" stroke-dasharray="5,3"/>
+<rect x="360" y="169" width="100" height="34" rx="3" fill="#5b8dd9"/>
+<text x="110" y="191" text-anchor="middle" font-size="11" fill="white">0</text>
+<text x="210" y="191" text-anchor="middle" font-size="11" fill="white">1</text>
+<text x="310" y="191" text-anchor="middle" font-size="11" fill="white">2</text>
+<text x="410" y="191" text-anchor="middle" font-size="11" fill="white">3</text>
+
+<!-- Arrow 1 (from center of chunk 2, x=310) -->
+<line x1="310" y1="207" x2="310" y2="247"
+      stroke="currentColor" stroke-width="1.5" stroke-opacity=".4" marker-end="url(#arr)"/>
+<text x="322" y="222" font-size="11" fill="currentColor" opacity=".75">copy chunk 2 to scratch</text>
+<text x="322" y="237" font-size="11" fill="currentColor" opacity=".75">merge scratch + chunk 3 in waves</text>
+
+<!-- ── State 1: 0, 1 unsorted; run[2,3] merged; chunk 1 about to be copied ── -->
+<rect x="60"  y="253" width="99"  height="34" rx="3" fill="#5b8dd9"/>
+<rect x="160" y="253" width="99"  height="34" rx="3" fill="#5b8dd9"
+      stroke="#e8a040" stroke-width="2.5" stroke-dasharray="5,3"/>
+<rect x="260" y="253" width="200" height="34" rx="3" fill="#5aaa72"/>
+<text x="110" y="275" text-anchor="middle" font-size="11" fill="white">0</text>
+<text x="210" y="275" text-anchor="middle" font-size="11" fill="white">1</text>
+<text x="360" y="275" text-anchor="middle" font-size="11" fill="white">run [2, 3]</text>
+
+<!-- Arrow 2 (from center of chunk 1, x=210) -->
+<line x1="210" y1="291" x2="210" y2="331"
+      stroke="currentColor" stroke-width="1.5" stroke-opacity=".4" marker-end="url(#arr)"/>
+<text x="222" y="306" font-size="11" fill="currentColor" opacity=".75">copy chunk 1 to scratch</text>
+<text x="222" y="321" font-size="11" fill="currentColor" opacity=".75">merge scratch + run [2, 3] in waves</text>
+
+<!-- ── State 2: 0 unsorted; run[1,2,3] merged; chunk 0 about to be copied ── -->
+<rect x="60"  y="337" width="99"  height="34" rx="3" fill="#5b8dd9"
+      stroke="#e8a040" stroke-width="2.5" stroke-dasharray="5,3"/>
+<rect x="160" y="337" width="300" height="34" rx="3" fill="#5aaa72"/>
+<text x="110" y="359" text-anchor="middle" font-size="11" fill="white">0</text>
+<text x="310" y="359" text-anchor="middle" font-size="11" fill="white">run [1, 2, 3]</text>
+
+<!-- Arrow 3 (from center of chunk 0, x=110) -->
+<line x1="110" y1="375" x2="110" y2="415"
+      stroke="currentColor" stroke-width="1.5" stroke-opacity=".4" marker-end="url(#arr)"/>
+<text x="122" y="390" font-size="11" fill="currentColor" opacity=".75">copy chunk 0 to scratch</text>
+<text x="122" y="405" font-size="11" fill="currentColor" opacity=".75">merge scratch + run [1, 2, 3] in waves</text>
+
+<!-- ── State 3: fully sorted ── -->
+<rect x="60" y="421" width="400" height="34" rx="3" fill="#5aaa72"/>
+<text x="260" y="443" text-anchor="middle" font-size="12" font-weight="600" fill="white">sorted  [0, 1, 2, 3]</text>
+
+</svg>
+<figcaption>Dashed amber outline marks the chunk about to be copied to scratch before each merge. The arrow drifts left each step — right-to-left processing. The scratch buffer never grows beyond one chunk (N/K = 1.5 GiB), keeping the total working set within GPU memory regardless of array size.</figcaption>
+</figure>
