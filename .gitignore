@@ -1,0 +1,22 @@
+# Build output
+x64/
+Sort/x64/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+
+# Compiled artifacts
+*.exe
+*.pdb
+*.obj
+*.lib
+*.exp
+*.iobj
+*.ipdb
+*.tlog
+*.recipe
+*.lastbuildstate
