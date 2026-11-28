@@ -595,6 +595,24 @@ KeyT* gpu_sort_keys(KeyT* d_keys, uint64_t n, const GpuPlan& plan, GpuWorkspace&
 // ---------------------------------------------------------------------------------------------------------
 // Output helpers
 
+int cores_per_sm(int major, int minor) {
+  switch (major * 10 + minor) {
+    case 20: return 32;   // Fermi
+    case 21: return 48;
+    case 30: case 32: case 35: case 37: return 192;  // Kepler
+    case 50: case 52: case 53: return 128;            // Maxwell
+    case 60: return 64;                               // Pascal (GP100)
+    case 61: case 62: return 128;                     // Pascal (GP10x)
+    case 70: case 72: return 64;                      // Volta
+    case 75: return 64;                               // Turing
+    case 80: return 64;                               // Ampere (A100)
+    case 86: case 87: case 89: return 128;            // Ampere (GA10x) / Ada
+    case 90: return 128;                              // Hopper
+    case 100: case 101: return 128;                   // Blackwell
+    default: return 0;
+  }
+}
+
 std::string with_commas(uint64_t v) {
   std::string s = std::to_string(v);
   for (int i = static_cast<int>(s.size()) - 3; i > 0; i -= 3) s.insert(static_cast<size_t>(i), ",");
@@ -719,8 +737,13 @@ int run_gpu(const Options& opt) {
   size_t free_b = 0, total_b = 0;
   CUDA_CHECK(cudaMemGetInfo(&free_b, &total_b));
   const int sms = prop.multiProcessorCount;
-  std::printf("GPU %d: %s (sm_%d%d, %d SMs), %s total, %s free\n", opt.device, prop.name,
-              prop.major, prop.minor, sms, mib_str(total_b).c_str(), mib_str(free_b).c_str());
+  { const int cps = cores_per_sm(prop.major, prop.minor);
+    if (cps) std::printf("GPU %d: %s (sm_%d%d, %d SMs, %d CUDA cores), %s total, %s free\n",
+                         opt.device, prop.name, prop.major, prop.minor, sms, sms * cps,
+                         mib_str(total_b).c_str(), mib_str(free_b).c_str());
+    else     std::printf("GPU %d: %s (sm_%d%d, %d SMs), %s total, %s free\n",
+                         opt.device, prop.name, prop.major, prop.minor, sms,
+                         mib_str(total_b).c_str(), mib_str(free_b).c_str()); }
 
   const uint64_t n = opt.n;
   const size_t key_bytes = n * sizeof(KeyT);
@@ -845,8 +868,13 @@ int run_hybrid(const Options& opt) {
   std::printf("CPU: %s, %d threads", cpu_name().c_str(), threads);
   if (have_mem) std::printf("; RAM %s total, %s available", mib_str(ram_total).c_str(), mib_str(ram_avail).c_str());
   std::printf("\n");
-  std::printf("GPU %d: %s (sm_%d%d, %d SMs), %s total, %s free\n", opt.device, prop.name,
-              prop.major, prop.minor, sms, mib_str(total_b).c_str(), mib_str(free_b).c_str());
+  { const int cps = cores_per_sm(prop.major, prop.minor);
+    if (cps) std::printf("GPU %d: %s (sm_%d%d, %d SMs, %d CUDA cores), %s total, %s free\n",
+                         opt.device, prop.name, prop.major, prop.minor, sms, sms * cps,
+                         mib_str(total_b).c_str(), mib_str(free_b).c_str());
+    else     std::printf("GPU %d: %s (sm_%d%d, %d SMs), %s total, %s free\n",
+                         opt.device, prop.name, prop.major, prop.minor, sms,
+                         mib_str(total_b).c_str(), mib_str(free_b).c_str()); }
   std::printf("Keys: %s x %s = %s, distribution %s, seed %" PRIu64 "\n",
               with_commas(n).c_str(), KeyTraits<KeyT>::kName, mib_str(n * sizeof(KeyT)).c_str(),
               kDistNames[opt.dist], opt.seed);
@@ -1016,8 +1044,13 @@ int run_bw(const Options& opt, size_t bytes) {
 
   uint64_t ram_total = 0, ram_avail = 0;
   const bool have_mem = memory_info(ram_total, ram_avail);
-  std::printf("GPU %d: %s (sm_%d%d), %s total, %s free\n", opt.device, prop.name,
-              prop.major, prop.minor, mib_str(total_b).c_str(), mib_str(free_b).c_str());
+  { const int cps = cores_per_sm(prop.major, prop.minor);
+    if (cps) std::printf("GPU %d: %s (sm_%d%d, %d SMs, %d CUDA cores), %s total, %s free\n",
+                         opt.device, prop.name, prop.major, prop.minor, prop.multiProcessorCount,
+                         prop.multiProcessorCount * cps, mib_str(total_b).c_str(), mib_str(free_b).c_str());
+    else     std::printf("GPU %d: %s (sm_%d%d, %d SMs), %s total, %s free\n",
+                         opt.device, prop.name, prop.major, prop.minor, prop.multiProcessorCount,
+                         mib_str(total_b).c_str(), mib_str(free_b).c_str()); }
   if (have_mem) std::printf("CPU RAM: %s total, %s available\n", mib_str(ram_total).c_str(), mib_str(ram_avail).c_str());
   std::printf("Transfer size: %s   reps per measurement: %d\n", mib_str(bytes).c_str(), opt.reps);
 
