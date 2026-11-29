@@ -1,33 +1,21 @@
 <title>Sort Benchmark Results</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-  :root {
-    --bg: #fff; --fg: #1a1a1a; --sub: #666; color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #111; --fg: #e8e8e8; --sub: #888; color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #111; --fg: #e8e8e8; --sub: #888; color-scheme: dark;
-  }
+  :root { color-scheme: light dark; }
   body {
-    font: 15px/1.6 'Inter', system-ui, sans-serif;
+    font: 15px/1.6 system-ui, sans-serif;
     max-width: 760px; margin: 0 auto;
     padding-block: 2rem;
     padding-left:  max(1.5rem, env(safe-area-inset-left,  0px));
     padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
-    background: var(--bg); color: var(--fg);
+    background: Canvas; color: CanvasText;
   }
   h1 { font-size: 1.25rem; margin: 0 0 .3rem; letter-spacing: -.01em; }
-  p  { margin: .3rem 0 1.2rem; font-size: .9rem; color: var(--sub); }
+  p  { margin: .3rem 0 1.2rem; font-size: .9rem; opacity: .65; }
   figure { margin: 0; }
-  figcaption { font-size: .8rem; color: var(--sub); margin-top: .6rem; max-width: 72ch; }
+  figcaption { font-size: .8rem; opacity: .6; margin-top: .6rem; max-width: 72ch; }
   svg { max-width: 100%; height: auto; display: block; }
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
 
 <h1>Sort Benchmark Results</h1>
 <p>i7-12700K · 20 threads &nbsp;·&nbsp; RTX 3080 · 8704 CUDA cores · 10 GiB VRAM &nbsp;·&nbsp; 1G float32 keys = 4 GiB, uniform, seed 1, best of 3</p>
