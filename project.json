@@ -1,0 +1,28 @@
+{
+  "_about": "Machine-readable description of this project.",
+  "name": "Sort",
+  "title": "CPU / GPU / hybrid sort benchmark for 32-bit keys",
+  "description": "Benchmarks a parallel LSD radix sort on the CPU, CUB DeviceRadixSort on the GPU with chunked merge, and a CPU+GPU hybrid, plus a PCIe bandwidth test. Same keys and fingerprint for every mode.",
+  "author": "Christopher Hull",
+  "rules": "https://christopherwhull.github.io/project.json",
+  "repository": "https://github.com/christopherwhull/Sort",
+  "documentation": "https://christopherwhull.github.io/Sort/",
+  "language": "C++ / CUDA",
+  "runs_on": "Windows with an NVIDIA GPU",
+  "requires": [
+    "Visual Studio 2022 (C++ workload)",
+    "CUDA 12.8"
+  ],
+  "build": ".\\build.ps1  ->  x64\\Release\\Sort.exe",
+  "entry_points": [
+    {
+      "file": "sort.cu",
+      "purpose": "All sort modes, key generation, verification and the bandwidth test"
+    }
+  ],
+  "pages": {
+    "index.html": "Landing page",
+    "benchmark.html": "Benchmark results",
+    "autochunk.html": "GPU autochunked sort"
+  }
+}
