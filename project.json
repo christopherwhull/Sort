@@ -1,6 +1,8 @@
 {
   "_about": "Machine-readable description of this project.",
   "name": "Sort",
+  "version": "1.0.0",
+  "updated": "2026-12-14 22:16 UTC",
   "title": "CPU / GPU / hybrid sort benchmark for 32-bit keys",
   "description": "Benchmarks a parallel LSD radix sort on the CPU, CUB DeviceRadixSort on the GPU with chunked merge, and a CPU+GPU hybrid, plus a PCIe bandwidth test. Same keys and fingerprint for every mode.",
   "author": "Christopher Hull",
