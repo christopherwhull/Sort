@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort — CPU / GPU / hybrid sort benchmark</title>
+<style>
+  :root { --fg:#1f2328; --muted:#59636e; --bg:#fff; --panel:#f6f8fa; --border:#d1d9e0; --accent:#1f3864; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6edf3; --muted:#9198a1; --bg:#0d1117; --panel:#161b22; --border:#30363d; --accent:#79a6ff; }
+  }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:16px/1.5 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:32px 24px; }
+  h1 { color:var(--accent); font-size:1.6rem; margin:0 0 8px; }
+  h2 { color:var(--accent); font-size:1.2rem; margin:28px 0 10px; }
+  a { color:var(--accent); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; vertical-align:top; padding:8px 12px; border:1px solid var(--border); }
+  th { background:var(--panel); }
+  code { background:var(--panel); padding:1px 5px; border-radius:4px; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Sort</h1>
+<p>CPU / GPU / hybrid sort benchmark for 32-bit keys (CUDA, C++).</p>
+
+<h2>Pages</h2>
+<ul>
+  <li><a href="benchmark.html">Benchmark results</a></li>
+  <li><a href="autochunk.html">GPU autochunked sort</a></li>
+  <li><a href="https://github.com/christopherwhull/Sort#readme">README: usage and build</a></li>
+</ul>
+
+<h2>Algorithms</h2>
+<table>
+  <thead><tr><th><code>--algo</code></th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>cpu</code></td><td>Parallel LSD radix sort (8-bit digits, write-combining scatter) using all CPU threads</td></tr>
+    <tr><td><code>gpu</code></td><td>CUB <code>DeviceRadixSort</code> with chunked in-place merge to fit memory-constrained GPUs</td></tr>
+    <tr><td><code>hybrid</code></td><td>CPU sorts the first N/2 keys while the GPU sorts the second N/2 in parallel, then the CPU merges</td></tr>
+    <tr><td><code>bw</code></td><td>PCIe bandwidth test: pageable vs pinned memory, H→D, D→H and D→D</td></tr>
+  </tbody>
+</table>
+<p class="muted">Key generation and fingerprints are identical across all sort modes, so the same <code>--n</code>/<code>--type</code>/<code>--dist</code>/<code>--seed</code> always gives the same hash.</p>
+
+<p class="muted"><a href="https://github.com/christopherwhull/Sort">github.com/christopherwhull/Sort</a> · <a href="https://christopherwhull.github.io/">All projects</a></p>
+</div>
+</body>
+</html>
